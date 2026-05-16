@@ -1,20 +1,263 @@
-{
-  "name": "lunara-gems",
-  "private": true,
-  "version": "1.0.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "gsap": "^3.12.5"
-  },
-  "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.1",
-    "vite": "^5.4.0"
+import { useEffect, useState, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const colors = {
+  bg1: "#050505",
+  bg2: "#0E0E10",
+  gold: "#C8A24A",
+  goldSoft: "rgba(200,162,74,0.18)",
+  glass: "rgba(255,255,255,0.06)",
+  stroke: "rgba(200,162,74,0.22)",
+  text: "#F5F1E8",
+  textMuted: "rgba(245,241,232,0.62)"
+};
+
+export default function LunaraGemsWebsite() {
+  const [cursor, setCursor] = useState({ x: 0, y: 0 });
+  const [loaded, setLoaded] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const [page, setPage] = useState("home");
+
+  const heroRef = useRef(null);
+  const gridRef = useRef(null);
+  const canvasRef = useRef(null);
+  const audioCtxRef = useRef(null);
+
+  useEffect(() => {
+    const move = (e) => setCursor({ x: e.clientX, y: e.clientY });
+    window.addEventListener("mousemove", move);
+    setLoaded(true);
+    return () => window.removeEventListener("mousemove", move);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const particles = Array.from({ length: 60 }).map(() => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.5 + 0.5,
+      vx: (Math.random() - 0.5) * 0.2,
+      vy: (Math.random() - 0.5) * 0.2
+    }));
+
+    const animate = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(200,162,74,0.35)";
+        ctx.fill();
+      }
+
+      requestAnimationFrame(animate);
+    };
+
+    animate();
+  }, []);
+
+  const playChime = () => {
+    if (!soundOn) return;
+
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtxRef.current) audioCtxRef.current = new AudioContext();
+
+      const ctx = audioCtxRef.current;
+      if (ctx.state === "suspended") ctx.resume();
+
+      const now = ctx.currentTime;
+
+      const tone = (f, d, t, g) => {
+        const o = ctx.createOscillator();
+        const gNode = ctx.createGain();
+
+        o.type = "sine";
+        o.frequency.setValueAtTime(f, now + d);
+
+        gNode.gain.setValueAtTime(0.0001, now + d);
+        gNode.gain.exponentialRampToValueAtTime(g, now + d + 0.03);
+        gNode.gain.exponentialRampToValueAtTime(0.0001, now + d + t);
+
+        o.connect(gNode);
+        gNode.connect(ctx.destination);
+
+        o.start(now + d);
+        o.stop(now + d + t);
+      };
+
+      tone(880, 0, 1.6, 0.2);
+      tone(1320, 0.05, 1.3, 0.14);
+      tone(1760, 0.1, 1.1, 0.1);
+      tone(990, 0.02, 1.4, 0.12);
+    } catch (e) {}
+  };
+
+  const stones = ["Swiss Blue Topaz", "London Blue Topaz", "Citrine", "Garnet"];
+
+  const stoneData = {
+    "Swiss Blue Topaz": {
+      title: "SWISS BLUE TOPAZ",
+      desc: "A vivid ocean-blue gemstone symbolizing clarity and luxury. Curated exclusively for LUNARA GEMS.",
+      specs: [
+        { label: "Origin", value: "Brazil / Sri Lanka" },
+        { label: "Hardness", value: "8 Mohs" },
+        { label: "Color", value: "Sky Blue - Ocean Blue" },
+        { label: "Cut", value: "Brilliant / Oval / Cushion" },
+        { label: "Clarity", value: "Eye-clean premium grade" }
+      ],
+      gradient: "linear-gradient(135deg, rgba(0,180,255,0.25), rgba(255,255,255,0.05))"
+    },
+    "London Blue Topaz": {
+      title: "LONDON BLUE TOPAZ",
+      desc: "Deep midnight-blue elegance with a sophisticated tone representing power and depth.",
+      specs: [
+        { label: "Origin", value: "Brazil" },
+        { label: "Hardness", value: "8 Mohs" },
+        { label: "Color", value: "Deep Navy Blue" },
+        { label: "Cut", value: "Emerald / Oval" },
+        { label: "Clarity", value: "High-grade clarity" }
+      ],
+      gradient: "linear-gradient(135deg, rgba(10,80,180,0.25), rgba(255,255,255,0.05))"
+    },
+    "Citrine": {
+      title: "CITRINE",
+      desc: "Golden warmth and prosperity captured in a radiant natural gemstone.",
+      specs: [
+        { label: "Origin", value: "Brazil" },
+        { label: "Hardness", value: "7 Mohs" },
+        { label: "Color", value: "Golden Yellow" },
+        { label: "Cut", value: "Cushion / Round" },
+        { label: "Clarity", value: "Transparent" }
+      ],
+      gradient: "linear-gradient(135deg, rgba(255,200,80,0.25), rgba(255,255,255,0.05))"
+    },
+    "Garnet": {
+      title: "GARNET",
+      desc: "A deep red symbol of passion, strength, and timeless luxury.",
+      specs: [
+        { label: "Origin", value: "India / Africa" },
+        { label: "Hardness", value: "6.5 - 7.5 Mohs" },
+        { label: "Color", value: "Deep Red" },
+        { label: "Cut", value: "Oval / Round" },
+        { label: "Clarity", value: "Transparent to semi-transparent" }
+      ],
+      gradient: "linear-gradient(135deg, rgba(180,30,50,0.25), rgba(255,255,255,0.05))"
+    }
+  };
+
+  if (page !== "home") {
+    const stone = stoneData[page];
+
+    return (
+      <div style={{ minHeight: "100vh", background: `linear-gradient(180deg, ${colors.bg1}, ${colors.bg2})`, color: colors.text, padding: 60 }}>
+        <button
+          onClick={() => setPage("home")}
+          style={{
+            marginBottom: 40,
+            padding: "10px 18px",
+            borderRadius: 999,
+            border: `1px solid ${colors.stroke}`,
+            background: "rgba(255,255,255,0.05)",
+            color: colors.text,
+            cursor: "pointer"
+          }}
+        >
+          ← Back
+        </button>
+
+        <div style={{ fontSize: 64, color: colors.gold, letterSpacing: "0.3em" }}>
+          {stone.title}
+        </div>
+
+        <p style={{ maxWidth: 700, marginTop: 30, color: colors.textMuted, fontSize: 18 }}>
+          {stone.desc}
+        </p>
+
+        <div style={{ marginTop: 50, width: "100%", height: 320, borderRadius: 24, background: stone.gradient, border: `1px solid ${colors.stroke}` }} />
+
+        {/* LUXURY SPEC TABLE */}
+        <div style={{ marginTop: 50, maxWidth: 720 }}>
+          <div style={{ color: colors.gold, letterSpacing: "0.3em", marginBottom: 20 }}>
+            SPECIFICATIONS
+          </div>
+
+          <div style={{ borderTop: `1px solid ${colors.stroke}` }} />
+
+          {stone.specs.map((item, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "14px 0", borderBottom: `1px solid ${colors.stroke}` }}>
+              <div style={{ color: colors.textMuted, letterSpacing: "0.1em" }}>{item.label}</div>
+              <div style={{ color: colors.text }}>{item.value}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
+
+  return (
+    <div
+      className="scene"
+      style={{
+        minHeight: "100vh",
+        fontFamily: "serif",
+        background: `radial-gradient(circle at ${cursor.x}px ${cursor.y}px, rgba(200,162,74,0.12), transparent 45%), linear-gradient(180deg, ${colors.bg1}, ${colors.bg2})`,
+        overflowX: "hidden"
+      }}
+    >
+      <canvas ref={canvasRef} style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none" }} />
+
+      <div ref={heroRef} style={{ textAlign: "center", padding: "180px 20px 90px", position: "relative", zIndex: 2 }}>
+        <div style={{ fontSize: 96, letterSpacing: "0.6em", color: colors.gold }}>LUNARA</div>
+        <div style={{ fontSize: 28, marginTop: 10, color: colors.textMuted, letterSpacing: "0.4em" }}>GEMS COLLECTION</div>
+        <p style={{ color: colors.textMuted, marginTop: 22 }}>
+          The LUNARA GEMS cinematic luxury experience.
+        </p>
+      </div>
+
+      <div ref={gridRef} className="scene" style={{ padding: "80px 20px 140px", position: "relative", zIndex: 2 }}>
+        <div style={{ textAlign: "center", marginBottom: 60, color: colors.gold, letterSpacing: "0.45em" }}>
+          FEATURED STONES
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 28, maxWidth: 1100, margin: "0 auto" }}>
+          {stones.map((item) => (
+            <div
+              key={item}
+              onClick={() => {
+                playChime();
+                setPage(item);
+              }}
+              style={{
+                padding: 26,
+                borderRadius: 24,
+                background: colors.glass,
+                border: `1px solid ${colors.stroke}`,
+                cursor: "pointer"
+              }}
+            >
+              <div style={{ height: 140, borderRadius: 18, background: stoneData[item].gradient, marginBottom: 14 }} />
+              <div style={{ color: colors.text, fontSize: 18 }}>{item}</div>
+              <div style={{ color: colors.textMuted, fontSize: 12, marginTop: 6 }}>Rare Natural Gemstone</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }
